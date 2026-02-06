@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<h3>Mock CI/DI Login (SSO 서버)</h3>
+<form method="post" action="/oauth/login-ci-di">
+    <input type="hidden" name="clientId" th:value="${clientId}">
+    <input type="hidden" name="redirectUri" th:value="${redirectUri}">
+    <input type="hidden" name="state" th:value="${state}">
+    CI: <input name="ci"><br/>
+    DI: <input name="di"><br/>
+    이름: <input name="name"><br/>
+    이메일: <input name="email"><br/>
+    전화번호: <input name="phone"><br/>
+    <button type="submit">로그인</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,19 @@
+server:
+  port: 9081
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:mockidp;MODE=MYSQL
+    driverClassName: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+mockidp:
+  jwt:
+    issuer: http://localhost:9081
+    secret: mock-secret-key-must-be-long-enough-123456
+    access-token-validity-seconds: 3600
