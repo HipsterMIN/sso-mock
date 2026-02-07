@@ -17,6 +17,23 @@ Spring Boot 기반으로 작성되었으며, JWT를 이용한 인증 및 인가 
 - **JWT 발급 및 검증**: `io.jsonwebtoken` 라이브러리 사용
 - **Mock 인증**: 테스트용 사용자 계정 및 인증 로직 제공
 
+## Mock OAuth2 엔드포인트
+- `GET /oauth/authorize` : Authorization Code 발급을 위한 로그인 페이지
+- `POST /oauth/login-ci-di` : CI/DI 기반 로그인 (auth code 생성)
+- `POST /oauth/token` : Authorization Code → 토큰 교환
+- `GET /oauth/userinfo` : Access Token 기반 사용자 정보 조회
+
+## 클라이언트 등록 설정
+`application.yml`에서 허용 클라이언트를 등록해야 합니다.
+
+```yaml
+mockidp:
+  clients:
+    - client-id: account-client
+      redirect-uris:
+        - http://localhost:8081/api/v1/auth/callback
+```
+
 ## 실행 방법
 1. 프로젝트 루트 디렉토리에서 다음 명령어를 실행하여 빌드합니다.
    ```bash

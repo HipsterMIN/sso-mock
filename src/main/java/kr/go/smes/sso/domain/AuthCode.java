@@ -20,5 +20,6 @@ public class AuthCode {
 
     private Long userId;
     private String clientId;
+    private String redirectUri;
     private Instant expiresAt;
 }
