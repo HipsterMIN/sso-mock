@@ -27,6 +27,7 @@ public class OAuthAuthorizeController {
             @RequestParam("redirect_uri") String redirectUri,
             @RequestParam(required = false) String scope,
             @RequestParam(required = false) String state,
+            @RequestParam(required = false) String claims,
             Model model
     ) {
         if (!"code".equals(response_type)) {
@@ -38,9 +39,14 @@ public class OAuthAuthorizeController {
         if (!clientRegistry.isRedirectUriAllowed(clientId, redirectUri)) {
             throw new ResponseStatusException(BAD_REQUEST, "invalid_redirect_uri");
         }
+        if (!isScopeAllowed(clientId, scope)) {
+            throw new ResponseStatusException(BAD_REQUEST, "invalid_scope");
+        }
         model.addAttribute("clientId", clientId);
         model.addAttribute("redirectUri", redirectUri);
         model.addAttribute("state", state);
+        model.addAttribute("scope", scope);
+        model.addAttribute("claims", claims);
         return "login-form";
     }
 
@@ -51,9 +57,20 @@ public class OAuthAuthorizeController {
             @RequestParam String name,
             @RequestParam String email,
             @RequestParam String phone,
+            @RequestParam(required = false) String memberType,
+            @RequestParam(required = false) String roles,
+            @RequestParam(required = false) String companyId,
+            @RequestParam(required = false) String companyName,
+            @RequestParam(required = false) String companyRegNo,
+            @RequestParam(required = false) String companyIndustry,
+            @RequestParam(required = false) String companySize,
+            @RequestParam(required = false) String companyRegion,
+            @RequestParam(required = false) String attributesJson,
             @RequestParam String clientId,
             @RequestParam String redirectUri,
-            @RequestParam(required = false) String state
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String scope,
+            @RequestParam(required = false) String claims
     ) {
         if (!clientRegistry.isClientAllowed(clientId)) {
             throw new ResponseStatusException(BAD_REQUEST, "invalid_client");
@@ -61,8 +78,26 @@ public class OAuthAuthorizeController {
         if (!clientRegistry.isRedirectUriAllowed(clientId, redirectUri)) {
             throw new ResponseStatusException(BAD_REQUEST, "invalid_redirect_uri");
         }
-        User user = authService.loginByCiDi(ci, di, name, email, phone);
-        String code = authService.createAuthCode(user.getId(), clientId, redirectUri);
+        if (!isScopeAllowed(clientId, scope)) {
+            throw new ResponseStatusException(BAD_REQUEST, "invalid_scope");
+        }
+        User user = authService.loginByCiDi(
+                ci,
+                di,
+                name,
+                email,
+                phone,
+                memberType,
+                roles,
+                companyId,
+                companyName,
+                companyRegNo,
+                companyIndustry,
+                companySize,
+                companyRegion,
+                attributesJson
+        );
+        String code = authService.createAuthCode(user.getId(), clientId, redirectUri, scope, claims);
 
         String redirect = UriComponentsBuilder.fromUriString(redirectUri)
                 .queryParam("code", code)
@@ -70,5 +105,21 @@ public class OAuthAuthorizeController {
                 .toUriString();
 
         return "redirect:" + redirect;
+    }
+
+    private boolean isScopeAllowed(String clientId, String scope) {
+        if (scope == null || scope.isBlank()) {
+            return true;
+        }
+        java.util.List<String> allowedScopes = clientRegistry.getAllowedScopes(clientId);
+        if (allowedScopes.isEmpty()) {
+            return true;
+        }
+        for (String token : scope.split("\\s+")) {
+            if (!token.isBlank() && !allowedScopes.contains(token)) {
+                return false;
+            }
+        }
+        return true;
     }
 }

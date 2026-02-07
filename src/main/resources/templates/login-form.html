@@ -1,17 +1,442 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mock SSO Login</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; }
+        fieldset { margin-bottom: 16px; padding: 12px; }
+        legend { font-weight: bold; }
+        .row { margin: 6px 0; }
+        .row label { display: inline-block; width: 140px; }
+        .inline label { width: auto; margin-right: 12px; }
+        .actions { margin-top: 12px; }
+        .muted { color: #666; font-size: 12px; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+        .full { grid-column: 1 / -1; }
+    </style>
+</head>
 <body>
 <h3>Mock CI/DI Login (SSO 서버)</h3>
-<form method="post" action="/oauth/login-ci-di">
+<form method="post" action="/oauth/login-ci-di" id="loginForm">
     <input type="hidden" name="clientId" th:value="${clientId}">
     <input type="hidden" name="redirectUri" th:value="${redirectUri}">
     <input type="hidden" name="state" th:value="${state}">
-    CI: <input name="ci"><br/>
-    DI: <input name="di"><br/>
-    이름: <input name="name"><br/>
-    이메일: <input name="email"><br/>
-    전화번호: <input name="phone"><br/>
-    <button type="submit">로그인</button>
+
+    <fieldset>
+        <legend>로그인 시나리오</legend>
+        <div class="row inline">
+            <label><input type="radio" name="scenario" value="personal" checked> 개인회원</label>
+            <label><input type="radio" name="scenario" value="corporate"> 기업회원</label>
+        </div>
+        <div class="row">
+            <label for="profileSelect">사용자 프로필</label>
+            <select id="profileSelect">
+                <optgroup label="개인회원">
+                    <option value="personal-basic" data-type="personal">개인-기본</option>
+                    <option value="personal-creator" data-type="personal">개인-창작자</option>
+                </optgroup>
+                <optgroup label="기업회원">
+                    <option value="corp-2288105280" data-type="corporate">유큐브</option>
+                    <option value="corp-6058189115" data-type="corporate">유림이엔씨</option>
+                    <option value="corp-3078130710" data-type="corporate">한국바이오켐제약</option>
+                    <option value="corp-0000000001" data-type="corporate">그린푸드 영농조합법인</option>
+                    <option value="corp-0000000002" data-type="corporate">테크스타트 주식회사</option>
+                    <option value="corp-0000000003" data-type="corporate">스마트팩토리 주식회사</option>
+                    <option value="corp-0000000004" data-type="corporate">실버케어 협동조합</option>
+                    <option value="corp-0000000005" data-type="corporate">기쁨푸드</option>
+                </optgroup>
+            </select>
+        </div>
+        <div class="row muted">smep-be 기본 로그인 데이터(CI/DI/이름/이메일/전화)를 기준으로 샘플을 제공합니다.</div>
+    </fieldset>
+
+    <fieldset>
+        <legend>기본 정보</legend>
+        <div class="two-col">
+            <div class="row"><label for="ci">CI</label><input id="ci" name="ci" required></div>
+            <div class="row"><label for="di">DI</label><input id="di" name="di" required></div>
+            <div class="row"><label for="name">이름</label><input id="name" name="name" required></div>
+            <div class="row"><label for="email">이메일</label><input id="email" name="email" type="email" required></div>
+            <div class="row"><label for="phone">전화번호</label><input id="phone" name="phone" required></div>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>회원/권한</legend>
+        <div class="two-col">
+            <div class="row">
+                <label for="memberType">회원유형</label>
+                <select id="memberType" name="memberType">
+                    <option value="personal">personal</option>
+                    <option value="corporate">corporate</option>
+                </select>
+            </div>
+            <div class="row"><label for="roles">권한(쉼표)</label><input id="roles" name="roles"></div>
+        </div>
+    </fieldset>
+
+    <fieldset id="companyFields">
+        <legend>기업 정보</legend>
+        <div class="two-col">
+            <div class="row"><label for="companyId">회사ID</label><input id="companyId" name="companyId"></div>
+            <div class="row"><label for="companyName">회사명</label><input id="companyName" name="companyName"></div>
+            <div class="row"><label for="companyRegNo">사업자번호</label><input id="companyRegNo" name="companyRegNo"></div>
+            <div class="row"><label for="companyIndustry">업종</label><input id="companyIndustry" name="companyIndustry"></div>
+            <div class="row"><label for="companySize">규모</label><input id="companySize" name="companySize"></div>
+            <div class="row"><label for="companyRegion">지역</label><input id="companyRegion" name="companyRegion"></div>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>확장 속성</legend>
+        <div class="two-col">
+            <div class="row"><label for="department">부서</label><input id="department" name="department"></div>
+            <div class="row"><label for="tier">등급</label><input id="tier" name="tier"></div>
+            <div class="row full">
+                <label for="attributesJson">attributesJson</label>
+                <textarea id="attributesJson" name="attributesJson" rows="3" cols="60"></textarea>
+            </div>
+        </div>
+        <div class="row muted">attributesJson이 비어 있으면 부서/등급 입력을 기반으로 자동 생성됩니다.</div>
+    </fieldset>
+
+    <fieldset>
+        <legend>요청 범위/클레임</legend>
+        <div class="row"><strong>Scope 선택</strong></div>
+        <div class="row inline">
+            <label><input class="scope-option" type="checkbox" value="openid"> openid</label>
+            <label><input class="scope-option" type="checkbox" value="profile"> profile</label>
+            <label><input class="scope-option" type="checkbox" value="email"> email</label>
+            <label><input class="scope-option" type="checkbox" value="phone"> phone</label>
+            <label><input class="scope-option" type="checkbox" value="roles"> roles</label>
+            <label><input class="scope-option" type="checkbox" value="company"> company</label>
+            <label><input class="scope-option" type="checkbox" value="ci"> ci</label>
+            <label><input class="scope-option" type="checkbox" value="di"> di</label>
+        </div>
+        <div class="row">
+            <label for="scope">scope</label>
+            <input id="scope" name="scope" th:value="${scope}">
+        </div>
+
+        <div class="row"><strong>Claims 선택</strong></div>
+        <div class="row inline">
+            <label><input class="claim-option" type="checkbox" value="member_type"> member_type</label>
+            <label><input class="claim-option" type="checkbox" value="company"> company</label>
+            <label><input class="claim-option" type="checkbox" value="roles"> roles</label>
+            <label><input class="claim-option" type="checkbox" value="department"> department</label>
+            <label><input class="claim-option" type="checkbox" value="tier"> tier</label>
+        </div>
+        <div class="row">
+            <label for="claims">claims</label>
+            <input id="claims" name="claims" th:value="${claims}">
+        </div>
+    </fieldset>
+
+    <div class="actions">
+        <button type="submit">로그인</button>
+    </div>
 </form>
+
+<script>
+    (function () {
+        const form = document.getElementById('loginForm');
+        const companyFields = document.getElementById('companyFields');
+        const memberType = document.getElementById('memberType');
+        const scopeInput = document.getElementById('scope');
+        const claimsInput = document.getElementById('claims');
+        const department = document.getElementById('department');
+        const tier = document.getElementById('tier');
+        const attributesJson = document.getElementById('attributesJson');
+
+        const profiles = {
+            'personal-basic': {
+                ci: 'ci-personal-001',
+                di: 'di-personal-001',
+                name: '홍길동',
+                email: 'hong@example.com',
+                phone: '01011112222',
+                memberType: 'personal',
+                roles: 'member',
+                companyId: '',
+                companyName: '',
+                companyRegNo: '',
+                companyIndustry: '',
+                companySize: '',
+                companyRegion: '',
+                department: 'AI',
+                tier: 'silver',
+                attributesJson: '{\"department\":\"AI\",\"tier\":\"silver\"}',
+                scope: 'openid profile email phone',
+                claims: 'member_type'
+            },
+            'personal-creator': {
+                ci: 'ci-personal-002',
+                di: 'di-personal-002',
+                name: '이수진',
+                email: 'soojin@example.com',
+                phone: '01011113333',
+                memberType: 'personal',
+                roles: 'creator',
+                companyId: '',
+                companyName: '',
+                companyRegNo: '',
+                companyIndustry: '',
+                companySize: '',
+                companyRegion: '',
+                department: 'content',
+                tier: 'gold',
+                attributesJson: '{\"department\":\"content\",\"tier\":\"gold\"}',
+                scope: 'openid profile email phone roles',
+                claims: 'member_type,roles,department,tier'
+            },
+            'corp-2288105280': {
+                ci: 'ci-corp-2288105280',
+                di: 'di-corp-2288105280',
+                name: '유큐브 담당자',
+                email: 'corp.2288105280@example.com',
+                phone: '01022223333',
+                memberType: 'corporate',
+                roles: 'admin,member',
+                companyId: 'BIZ-2288105280',
+                companyName: '유큐브',
+                companyRegNo: '2288105280',
+                companyIndustry: '정보통신업',
+                companySize: '중소기업',
+                companyRegion: '서울',
+                department: 'platform',
+                tier: 'gold',
+                attributesJson: '{\"department\":\"platform\",\"tier\":\"gold\",\"employeeCount\":177,\"sales\":450,\"yearsInBusiness\":6,\"isSme\":true,\"isVenture\":true,\"hasInnobiz\":true,\"hasMainbiz\":false}',
+                scope: 'openid profile email phone roles company ci di',
+                claims: 'member_type,company,roles,department,tier'
+            },
+            'corp-6058189115': {
+                ci: 'ci-corp-6058189115',
+                di: 'di-corp-6058189115',
+                name: '유림이엔씨 담당자',
+                email: 'corp.6058189115@example.com',
+                phone: '01033334444',
+                memberType: 'corporate',
+                roles: 'admin,member',
+                companyId: 'BIZ-6058189115',
+                companyName: '유림이엔씨',
+                companyRegNo: '6058189115',
+                companyIndustry: '건설업',
+                companySize: '중견기업',
+                companyRegion: '부산',
+                department: 'operations',
+                tier: 'silver',
+                attributesJson: '{\"department\":\"operations\",\"tier\":\"silver\",\"employeeCount\":106,\"sales\":662,\"yearsInBusiness\":18,\"isSme\":false,\"isVenture\":false,\"hasInnobiz\":false,\"hasMainbiz\":false}',
+                scope: 'openid profile email phone roles company ci di',
+                claims: 'member_type,company,roles,department,tier'
+            },
+            'corp-3078130710': {
+                ci: 'ci-corp-3078130710',
+                di: 'di-corp-3078130710',
+                name: '한국바이오켐제약 담당자',
+                email: 'corp.3078130710@example.com',
+                phone: '01044445555',
+                memberType: 'corporate',
+                roles: 'admin,member',
+                companyId: 'BIZ-3078130710',
+                companyName: '한국바이오켐제약',
+                companyRegNo: '3078130710',
+                companyIndustry: '제조업',
+                companySize: '중소기업',
+                companyRegion: '세종',
+                department: 'research',
+                tier: 'gold',
+                attributesJson: '{\"department\":\"research\",\"tier\":\"gold\",\"employeeCount\":134,\"sales\":1339,\"yearsInBusiness\":17,\"isSme\":true,\"isVenture\":false,\"hasInnobiz\":true,\"hasMainbiz\":true}',
+                scope: 'openid profile email phone roles company ci di',
+                claims: 'member_type,company,roles,department,tier'
+            },
+            'corp-0000000001': {
+                ci: 'ci-corp-0000000001',
+                di: 'di-corp-0000000001',
+                name: '그린푸드 담당자',
+                email: 'corp.0000000001@example.com',
+                phone: '01055556666',
+                memberType: 'corporate',
+                roles: 'admin,member',
+                companyId: 'BIZ-0000000001',
+                companyName: '그린푸드 영농조합법인',
+                companyRegNo: '0000000001',
+                companyIndustry: '농업',
+                companySize: '중소기업',
+                companyRegion: '전북',
+                department: 'supply',
+                tier: 'silver',
+                attributesJson: '{\"department\":\"supply\",\"tier\":\"silver\",\"employeeCount\":25,\"sales\":4000000000,\"yearsInBusiness\":10,\"isSme\":true,\"isExporter\":true,\"hasMainbiz\":true}',
+                scope: 'openid profile email phone roles company ci di',
+                claims: 'member_type,company,roles,department,tier'
+            },
+            'corp-0000000002': {
+                ci: 'ci-corp-0000000002',
+                di: 'di-corp-0000000002',
+                name: '테크스타트 담당자',
+                email: 'corp.0000000002@example.com',
+                phone: '01066667777',
+                memberType: 'corporate',
+                roles: 'admin,member',
+                companyId: 'BIZ-0000000002',
+                companyName: '테크스타트 주식회사',
+                companyRegNo: '0000000002',
+                companyIndustry: 'IT',
+                companySize: '중소기업',
+                companyRegion: '서울',
+                department: 'product',
+                tier: 'gold',
+                attributesJson: '{\"department\":\"product\",\"tier\":\"gold\",\"employeeCount\":12,\"sales\":1100000000,\"yearsInBusiness\":4,\"isSme\":true,\"isVenture\":true,\"isYouth\":true,\"hasInnobiz\":true,\"hasResearchDept\":true,\"registeredPatents\":2}',
+                scope: 'openid profile email phone roles company ci di',
+                claims: 'member_type,company,roles,department,tier'
+            },
+            'corp-0000000003': {
+                ci: 'ci-corp-0000000003',
+                di: 'di-corp-0000000003',
+                name: '스마트팩토리 담당자',
+                email: 'corp.0000000003@example.com',
+                phone: '01077778888',
+                memberType: 'corporate',
+                roles: 'admin,member',
+                companyId: 'BIZ-0000000003',
+                companyName: '스마트팩토리 주식회사',
+                companyRegNo: '0000000003',
+                companyIndustry: '제조업',
+                companySize: '중소기업',
+                companyRegion: '부산',
+                department: 'factory',
+                tier: 'gold',
+                attributesJson: '{\"department\":\"factory\",\"tier\":\"gold\",\"employeeCount\":33,\"sales\":12000000000,\"yearsInBusiness\":20,\"isSme\":true,\"isVenture\":true,\"isExporter\":true,\"hasInnobiz\":true,\"hasMainbiz\":true}',
+                scope: 'openid profile email phone roles company ci di',
+                claims: 'member_type,company,roles,department,tier'
+            },
+            'corp-0000000004': {
+                ci: 'ci-corp-0000000004',
+                di: 'di-corp-0000000004',
+                name: '실버케어 담당자',
+                email: 'corp.0000000004@example.com',
+                phone: '01088889999',
+                memberType: 'corporate',
+                roles: 'member',
+                companyId: 'BIZ-0000000004',
+                companyName: '실버케어 협동조합',
+                companyRegNo: '0000000004',
+                companyIndustry: '',
+                companySize: '소상공인',
+                companyRegion: '인천',
+                department: 'care',
+                tier: 'silver',
+                attributesJson: '{\"department\":\"care\",\"tier\":\"silver\",\"employeeCount\":4,\"sales\":200000000,\"yearsInBusiness\":8,\"isSmallBusiness\":true,\"isDisabledOwned\":true}',
+                scope: 'openid profile email phone roles company ci di',
+                claims: 'member_type,company,roles,department,tier'
+            },
+            'corp-0000000005': {
+                ci: 'ci-corp-0000000005',
+                di: 'di-corp-0000000005',
+                name: '기쁨푸드 담당자',
+                email: 'corp.0000000005@example.com',
+                phone: '01099990000',
+                memberType: 'corporate',
+                roles: 'member',
+                companyId: 'BIZ-0000000005',
+                companyName: '기쁨푸드',
+                companyRegNo: '0000000005',
+                companyIndustry: '',
+                companySize: '소상공인',
+                companyRegion: '서울',
+                department: 'sales',
+                tier: 'bronze',
+                attributesJson: '{\"department\":\"sales\",\"tier\":\"bronze\",\"employeeCount\":4,\"sales\":100000000,\"yearsInBusiness\":2,\"isSmallBusiness\":true,\"isStartup\":true,\"isYouth\":true}',
+                scope: 'openid profile email phone roles company ci di',
+                claims: 'member_type,company,roles,department,tier'
+            }
+        };
+
+        function setMemberType(type) {
+            memberType.value = type;
+            companyFields.style.display = type === 'corporate' ? 'block' : 'none';
+            document.querySelectorAll('input[name=\"scenario\"]').forEach(radio => {
+                radio.checked = radio.value === type;
+            });
+        }
+
+        function applyProfile(profileId) {
+            const profile = profiles[profileId];
+            if (!profile) return;
+            Object.keys(profile).forEach(key => {
+                const el = document.getElementById(key);
+                if (el) {
+                    el.value = profile[key];
+                }
+            });
+            setMemberType(profile.memberType);
+            syncScopeChecks();
+            syncClaimChecks();
+        }
+
+        function updateTextFromChecks(selector, targetInput, delimiter) {
+            const values = Array.from(document.querySelectorAll(selector))
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+            targetInput.value = values.join(delimiter);
+        }
+
+        function updateChecksFromText(text, selector, delimiterRegex) {
+            const items = new Set(
+                text.split(delimiterRegex)
+                    .map(token => token.trim())
+                    .filter(token => token.length > 0)
+            );
+            document.querySelectorAll(selector).forEach(cb => {
+                cb.checked = items.has(cb.value);
+            });
+        }
+
+        function syncScopeChecks() {
+            updateChecksFromText(scopeInput.value || '', '.scope-option', /\s+/);
+        }
+
+        function syncClaimChecks() {
+            updateChecksFromText(claimsInput.value || '', '.claim-option', /,/);
+        }
+
+        const profileSelect = document.getElementById('profileSelect');
+        profileSelect.addEventListener('change', () => applyProfile(profileSelect.value));
+
+        document.querySelectorAll('input[name=\"scenario\"]').forEach(radio => {
+            radio.addEventListener('change', () => setMemberType(radio.value));
+        });
+
+        memberType.addEventListener('change', () => setMemberType(memberType.value));
+
+        document.querySelectorAll('.scope-option').forEach(cb => {
+            cb.addEventListener('change', () => updateTextFromChecks('.scope-option', scopeInput, ' '));
+        });
+        document.querySelectorAll('.claim-option').forEach(cb => {
+            cb.addEventListener('change', () => updateTextFromChecks('.claim-option', claimsInput, ','));
+        });
+
+        scopeInput.addEventListener('blur', syncScopeChecks);
+        claimsInput.addEventListener('blur', syncClaimChecks);
+
+        form.addEventListener('submit', () => {
+            if (!attributesJson.value.trim()) {
+                const extra = {};
+                if (department.value.trim()) extra.department = department.value.trim();
+                if (tier.value.trim()) extra.tier = tier.value.trim();
+                if (Object.keys(extra).length > 0) {
+                    attributesJson.value = JSON.stringify(extra);
+                }
+            }
+        });
+
+        setMemberType(memberType.value || 'personal');
+        syncScopeChecks();
+        syncClaimChecks();
+        if (profileSelect.value) {
+            applyProfile(profileSelect.value);
+        }
+    })();
+</script>
 </body>
 </html>

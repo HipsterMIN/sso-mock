@@ -21,3 +21,29 @@ mockidp:
     - client-id: account-client
       redirect-uris:
         - http://localhost:8081/api/v1/auth/callback
+      allowed-scopes:
+        - openid
+        - profile
+        - email
+        - phone
+        - roles
+        - company
+        - ci
+        - di
+      allowed-claims:
+        - sub
+        - name
+        - email
+        - phone_number
+        - ci
+        - di
+        - member_type
+        - roles
+        - company
+        - department
+        - tier
+      default-claims:
+        - sub
+        - name
+        - email
+        - phone_number

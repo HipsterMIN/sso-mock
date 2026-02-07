@@ -49,13 +49,21 @@ public class OAuthTokenController {
                 .orElseThrow();
 
         String idToken = jwtTokenProvider.createIdToken(user, clientId);
-        String accessToken = jwtTokenProvider.createAccessToken(user, clientId);
+        String accessToken = jwtTokenProvider.createAccessToken(
+                user,
+                clientId,
+                authCode.getScope(),
+                authCode.getClaims()
+        );
 
         Map<String, Object> body = new HashMap<>();
         body.put("access_token", accessToken);
         body.put("id_token", idToken);
         body.put("token_type", "Bearer");
         body.put("expires_in", jwtTokenProvider.getAccessTokenValiditySeconds());
+        if (authCode.getScope() != null && !authCode.getScope().isBlank()) {
+            body.put("scope", authCode.getScope());
+        }
 
         return ResponseEntity.ok(body);
     }

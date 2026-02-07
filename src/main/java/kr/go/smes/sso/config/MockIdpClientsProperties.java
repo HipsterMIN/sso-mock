@@ -21,5 +21,8 @@ public class MockIdpClientsProperties {
         private String clientId;
         private List<String> redirectUris = new ArrayList<>();
         private String clientSecret;
+        private List<String> allowedScopes = new ArrayList<>();
+        private List<String> allowedClaims = new ArrayList<>();
+        private List<String> defaultClaims = new ArrayList<>();
     }
 }
