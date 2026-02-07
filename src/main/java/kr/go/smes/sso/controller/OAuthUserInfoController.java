@@ -1,6 +1,7 @@
 package kr.go.smes.sso.controller;
 
 import kr.go.smes.sso.domain.User;
+import kr.go.smes.sso.jwt.JwtTokenProvider;
 import kr.go.smes.sso.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
@@ -15,6 +16,7 @@ import java.util.Map;
 public class OAuthUserInfoController {
 
     private final UserRepository userRepository;
+    private final JwtTokenProvider jwtTokenProvider;
 
     @GetMapping("/userinfo")
     public ResponseEntity<?> userinfo(@RequestHeader("Authorization") String authorization) {
@@ -22,7 +24,12 @@ public class OAuthUserInfoController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         String token = authorization.substring(7);
-        Long userId = Long.valueOf(token); // 개발용
+        Long userId;
+        try {
+            userId = jwtTokenProvider.parseAccessToken(token);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
         User user = userRepository.findById(userId).orElseThrow();
 

@@ -1,5 +1,6 @@
 package kr.go.smes.sso.jwt;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
@@ -26,6 +27,23 @@ public class JwtTokenProvider {
     private long validitySeconds;
 
     public String createIdToken(User user, String clientId) {
+        return createToken(user, clientId, "id_token");
+    }
+
+    public String createAccessToken(User user, String clientId) {
+        return createToken(user, clientId, "access_token");
+    }
+
+    public long getAccessTokenValiditySeconds() {
+        return validitySeconds;
+    }
+
+    public Long parseAccessToken(String token) {
+        Claims claims = parseToken(token);
+        return Long.valueOf(claims.getSubject());
+    }
+
+    private String createToken(User user, String clientId, String tokenType) {
         Instant now = Instant.now();
         Instant exp = now.plusSeconds(validitySeconds);
 
@@ -33,6 +51,7 @@ public class JwtTokenProvider {
                 .setIssuer(issuer)
                 .setAudience(clientId)
                 .setSubject(String.valueOf(user.getId()))
+                .claim("token_type", tokenType)
                 .claim("name", user.getName())
                 .claim("email", user.getEmail())
                 .claim("phone_number", user.getPhone())
@@ -42,5 +61,14 @@ public class JwtTokenProvider {
                 .setExpiration(Date.from(exp))
                 .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)), SignatureAlgorithm.HS256)
                 .compact();
+    }
+
+    private Claims parseToken(String token) {
+        return Jwts.parserBuilder()
+                .requireIssuer(issuer)
+                .setSigningKey(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
     }
 }

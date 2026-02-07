@@ -56,21 +56,23 @@ public class AuthService {
                 });
     }
 
-    public String createAuthCode(Long userId, String clientId) {
+    public String createAuthCode(Long userId, String clientId, String redirectUri) {
         String code = UUID.randomUUID().toString();
         AuthCode authCode = AuthCode.builder()
                 .code(code)
                 .userId(userId)
                 .clientId(clientId)
+                .redirectUri(redirectUri)
                 .expiresAt(Instant.now().plusSeconds(300))
                 .build();
         authCodeRepository.save(authCode);
         return code;
     }
 
-    public Optional<AuthCode> consumeAuthCode(String code, String clientId) {
+    public Optional<AuthCode> consumeAuthCode(String code, String clientId, String redirectUri) {
         return authCodeRepository.findById(code)
                 .filter(ac -> ac.getClientId().equals(clientId))
+                .filter(ac -> ac.getRedirectUri().equals(redirectUri))
                 .filter(ac -> ac.getExpiresAt().isAfter(Instant.now()))
                 .map(ac -> {
                     authCodeRepository.delete(ac);
