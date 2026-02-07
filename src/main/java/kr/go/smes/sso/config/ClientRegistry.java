@@ -34,4 +34,22 @@ public class ClientRegistry {
                         && client.getRedirectUris().contains(redirectUri))
                 .orElse(false);
     }
+
+    public List<String> getAllowedClaims(String clientId) {
+        return findClient(clientId)
+                .map(MockIdpClientsProperties.Client::getAllowedClaims)
+                .orElse(List.of());
+    }
+
+    public List<String> getDefaultClaims(String clientId) {
+        return findClient(clientId)
+                .map(MockIdpClientsProperties.Client::getDefaultClaims)
+                .orElse(List.of());
+    }
+
+    public List<String> getAllowedScopes(String clientId) {
+        return findClient(clientId)
+                .map(MockIdpClientsProperties.Client::getAllowedScopes)
+                .orElse(List.of());
+    }
 }
