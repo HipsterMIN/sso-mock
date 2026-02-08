@@ -1,5 +1,6 @@
 package kr.go.smes.sso.config;
 
+import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -14,8 +15,12 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/h2-console/**").permitAll()
-                        .requestMatchers("/oauth/**", "/mock/**").permitAll()
+                        // H2 Console 허용
+                        .requestMatchers(PathRequest.toH2Console()).permitAll()
+                        // 정적 리소스 허용 (css, js, images, favicon 등)
+                        .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
+                        // OAuth 관련 엔드포인트 및 에러 페이지 허용
+                        .requestMatchers("/oauth/**", "/mock/**", "/error").permitAll()
                         .anyRequest().authenticated()
                 )
                 .headers(headers -> headers.frameOptions(frame -> frame.disable()))

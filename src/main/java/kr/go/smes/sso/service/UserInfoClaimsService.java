@@ -2,21 +2,27 @@ package kr.go.smes.sso.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import kr.go.smes.sso.domain.CompanyMember;
 import kr.go.smes.sso.domain.User;
+import kr.go.smes.sso.repository.CompanyMemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class UserInfoClaimsService {
 
     private final ObjectMapper objectMapper;
+    private final CompanyMemberRepository companyMemberRepository;
 
+    @Transactional(readOnly = true)
     public Map<String, Object> buildUserInfo(User user, Set<String> effectiveClaims) {
         Map<String, Object> response = new LinkedHashMap<>();
         Set<String> handled = new LinkedHashSet<>();
@@ -40,12 +46,30 @@ public class UserInfoClaimsService {
             handled.add("roles");
         }
 
-        if (effectiveClaims.contains("company")) {
-            Map<String, Object> company = buildCompanyProfile(user);
-            if (!company.isEmpty()) {
-                response.put("company", company);
-                handled.add("company");
+        // 개인 회원(INDIVIDUAL)인 경우: 연결된 기업 목록(linked_companies) 제공
+        if ("INDIVIDUAL".equalsIgnoreCase(user.getMemberType())) {
+            List<CompanyMember> members = companyMemberRepository.findAllByUser(user);
+            if (!members.isEmpty()) {
+                List<Map<String, Object>> linkedCompanies = new ArrayList<>();
+                for (CompanyMember cm : members) {
+                    Map<String, Object> info = new LinkedHashMap<>();
+                    info.put("company_id", String.valueOf(cm.getCompany().getId()));
+                    info.put("company_name", cm.getCompany().getCompanyName());
+                    info.put("biz_no", cm.getCompany().getBizNo());
+                    info.put("role", cm.getRole());
+                    linkedCompanies.add(info);
+                }
+                response.put("linked_companies", linkedCompanies);
+                handled.add("linked_companies");
             }
+        } 
+        // 기업 회원(CORPORATE)인 경우: 자신의 기업 정보 제공 (기존 로직 유지 또는 확장)
+        else if (effectiveClaims.contains("company")) {
+             Map<String, Object> company = buildCompanyProfile(user);
+             if (!company.isEmpty()) {
+                 response.put("company", company);
+                 handled.add("company");
+             }
         }
 
         Map<String, Object> extras = parseAttributes(user.getAttributesJson());

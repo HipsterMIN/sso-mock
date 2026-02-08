@@ -1,13 +1,18 @@
 package kr.go.smes.sso.service;
 
 import kr.go.smes.sso.domain.AuthCode;
+import kr.go.smes.sso.domain.Company;
+import kr.go.smes.sso.domain.CompanyMember;
 import kr.go.smes.sso.domain.User;
 import kr.go.smes.sso.domain.UserIdentity;
 import kr.go.smes.sso.repository.AuthCodeRepository;
+import kr.go.smes.sso.repository.CompanyMemberRepository;
+import kr.go.smes.sso.repository.CompanyRepository;
 import kr.go.smes.sso.repository.UserIdentityRepository;
 import kr.go.smes.sso.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -21,7 +26,10 @@ public class AuthService {
     private final UserRepository userRepository;
     private final UserIdentityRepository userIdentityRepository;
     private final AuthCodeRepository authCodeRepository;
+    private final CompanyRepository companyRepository;
+    private final CompanyMemberRepository companyMemberRepository;
 
+    @Transactional
     public User loginByCiDi(
             String ci,
             String di,
@@ -38,46 +46,61 @@ public class AuthService {
             String companyRegion,
             String attributesJson
     ) {
-        Optional<User> existing = userRepository.findByCi(ci)
-                .or(() -> userRepository.findByDi(di));
-
-        if (existing.isPresent()) {
-            User user = existing.get();
-            applyIfPresent(ci, user::setCi);
-            applyIfPresent(di, user::setDi);
-            applyIfPresent(name, user::setName);
-            applyIfPresent(email, user::setEmail);
-            applyIfPresent(phone, user::setPhone);
-            applyIfPresent(memberType, user::setMemberType);
-            applyIfPresent(roles, user::setRoles);
-            applyIfPresent(companyId, user::setCompanyId);
-            applyIfPresent(companyName, user::setCompanyName);
-            applyIfPresent(companyRegNo, user::setCompanyRegNo);
-            applyIfPresent(companyIndustry, user::setCompanyIndustry);
-            applyIfPresent(companySize, user::setCompanySize);
-            applyIfPresent(companyRegion, user::setCompanyRegion);
-            applyIfPresent(attributesJson, user::setAttributesJson);
-            return userRepository.save(user);
-        }
-
-        return userRepository.save(
-                User.builder()
+        // 1. User 처리
+        User user = userRepository.findByCi(ci)
+                .or(() -> userRepository.findByDi(di))
+                .orElseGet(() -> User.builder()
                         .ci(ci)
                         .di(di)
-                        .name(name)
-                        .email(email)
-                        .phone(phone)
-                        .memberType(memberType)
-                        .roles(roles)
-                        .companyId(companyId)
-                        .companyName(companyName)
-                        .companyRegNo(companyRegNo)
-                        .companyIndustry(companyIndustry)
-                        .companySize(companySize)
-                        .companyRegion(companyRegion)
-                        .attributesJson(attributesJson)
-                        .build()
-        );
+                        .build());
+
+        applyIfPresent(name, user::setName);
+        applyIfPresent(email, user::setEmail);
+        applyIfPresent(phone, user::setPhone);
+        applyIfPresent(memberType, user::setMemberType);
+        applyIfPresent(roles, user::setRoles);
+        applyIfPresent(companyId, user::setCompanyId);
+        applyIfPresent(companyName, user::setCompanyName);
+        applyIfPresent(companyRegNo, user::setCompanyRegNo);
+        applyIfPresent(companyIndustry, user::setCompanyIndustry);
+        applyIfPresent(companySize, user::setCompanySize);
+        applyIfPresent(companyRegion, user::setCompanyRegion);
+        applyIfPresent(attributesJson, user::setAttributesJson);
+        
+        user = userRepository.save(user);
+
+        // 2. Company 및 CompanyMember 처리 (Mock 데이터 생성용)
+        if (companyId != null && !companyId.isBlank()) {
+            Company company = companyRepository.findByLoginId(companyId)
+                    .orElseGet(() -> Company.builder()
+                            .loginId(companyId)
+                            .build());
+            
+            applyIfPresent(companyName, company::setCompanyName);
+            applyIfPresent(companyRegNo, company::setBizNo);
+            company.setStatus("ACTIVE");
+            company = companyRepository.save(company);
+
+            // 관계 설정
+            // 이미 존재하는 관계인지 확인
+            User finalUser = user;
+            Company finalCompany = company;
+            boolean exists = companyMemberRepository.findAllByUser(user).stream()
+                    .anyMatch(cm -> cm.getCompany().getId().equals(finalCompany.getId()));
+
+            if (!exists) {
+                String role = "corporate".equalsIgnoreCase(memberType) ? "OWNER" : "MANAGER";
+                CompanyMember member = CompanyMember.builder()
+                        .user(finalUser)
+                        .company(finalCompany)
+                        .role(role)
+                        .status("ACTIVE")
+                        .build();
+                companyMemberRepository.save(member);
+            }
+        }
+
+        return user;
     }
 
     public User loginByProvider(String provider, String providerUserId, String name, String email) {
