@@ -20,4 +20,17 @@ public class User {
 
     private String ci;
     private String di;
+
+    private String memberType;
+    private String roles;
+
+    private String companyId;
+    private String companyName;
+    private String companyRegNo;
+    private String companyIndustry;
+    private String companySize;
+    private String companyRegion;
+
+    @Column(columnDefinition = "TEXT")
+    private String attributesJson;
 }

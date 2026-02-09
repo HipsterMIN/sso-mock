@@ -2,6 +2,14 @@ server:
   port: 9081
 
 spring:
+  security:
+    user:
+      name: user
+      password: password
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
   datasource:
     url: jdbc:h2:mem:mockidp;MODE=MYSQL
     driverClassName: org.h2.Driver
@@ -17,3 +25,41 @@ mockidp:
     issuer: http://localhost:9081
     secret: mock-secret-key-must-be-long-enough-123456
     access-token-validity-seconds: 3600
+  clients:
+    - client-id: account-client
+      redirect-uris:
+        - http://localhost:8081/api/v1/auth/callback
+      allowed-scopes:
+        - openid
+        - profile
+        - email
+        - phone
+        - roles
+        - company
+        - ci
+        - di
+      allowed-claims:
+        - sub
+        - name
+        - email
+        - phone_number
+        - ci
+        - di
+        - member_type
+        - roles
+        - company
+        - department
+        - tier
+      default-claims:
+        - sub
+        - name
+        - email
+        - phone_number
+
+logging:
+  level:
+    root: INFO
+    org.hibernate:
+      SQL: DEBUG
+      type.descriptor.sql.BasicBinder: TRACE
+      orm.jdbc.bind: TRACE
