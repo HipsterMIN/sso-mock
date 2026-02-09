@@ -140,6 +140,20 @@
     </div>
 </form>
 
+<hr/>
+<h3>SNS 간편 로그인 (테스트용)</h3>
+<form method="post" action="/oauth/login-provider">
+    <input type="hidden" name="clientId" th:value="${clientId}">
+    <input type="hidden" name="redirectUri" th:value="${redirectUri}">
+    <input type="hidden" name="state" th:value="${state}">
+
+    Provider: <input name="provider" value="kakao" placeholder="kakao/naver"><br/>
+    SNS ID: <input name="providerUserId" value="123456"><br/>
+    이름: <input name="name" value="홍길동"><br/>
+    이메일: <input name="email" value="hong@test.com"><br/>
+    <button type="submit">SNS 로그인</button>
+</form>
+
 <script>
     (function () {
         const form = document.getElementById('loginForm');

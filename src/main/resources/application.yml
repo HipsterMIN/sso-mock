@@ -55,3 +55,11 @@ mockidp:
         - name
         - email
         - phone_number
+
+logging:
+  level:
+    root: INFO
+    org.hibernate:
+      SQL: DEBUG
+      type.descriptor.sql.BasicBinder: TRACE
+      orm.jdbc.bind: TRACE

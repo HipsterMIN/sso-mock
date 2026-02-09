@@ -107,6 +107,43 @@ public class OAuthAuthorizeController {
         return "redirect:" + redirect;
     }
 
+    @PostMapping("/login-provider")
+    public String loginByProvider(
+            @RequestParam String provider,
+            @RequestParam String providerUserId,
+            @RequestParam String name,
+            @RequestParam String email,
+            @RequestParam String clientId,
+            @RequestParam String redirectUri,
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String scope,
+            @RequestParam(required = false) String claims
+    ) {
+        if (!clientRegistry.isClientAllowed(clientId)) {
+            throw new ResponseStatusException(BAD_REQUEST, "invalid_client");
+        }
+        if (!clientRegistry.isRedirectUriAllowed(clientId, redirectUri)) {
+            throw new ResponseStatusException(BAD_REQUEST, "invalid_redirect_uri");
+        }
+        if (!isScopeAllowed(clientId, scope)) {
+            throw new ResponseStatusException(BAD_REQUEST, "invalid_scope");
+        }
+
+        // 1. SNS 정보로 로그인/가입 처리
+        User user = authService.loginByProvider(provider, providerUserId, name, email);
+
+        // 2. Auth Code 발급
+        String code = authService.createAuthCode(user.getId(), clientId, redirectUri, scope, claims);
+
+        // 3. 리다이렉트
+        String redirect = UriComponentsBuilder.fromUriString(redirectUri)
+                .queryParam("code", code)
+                .queryParamIfPresent("state", java.util.Optional.ofNullable(state))
+                .toUriString();
+
+        return "redirect:" + redirect;
+    }
+
     private boolean isScopeAllowed(String clientId, String scope) {
         if (scope == null || scope.isBlank()) {
             return true;
